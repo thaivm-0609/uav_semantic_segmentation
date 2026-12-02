@@ -4,7 +4,7 @@
 project:
   name: uav-semantic-segmentation
   seed: 42
-  device: auto   # auto | cpu | cuda
+  device: cuda   # auto | cpu | cuda # GTX 1660 Super 6GB. `cuda` vẫn rơi về CPU nếu máy không có driver NVIDIA.
 
 paths:
   raw_dir: data/raw
@@ -35,13 +35,15 @@ classes:
     - [0, 0, 0]           # Clutter
 
 image:
-  height: 256
-  width: 256
+  # 512px vừa khung UAV hơn 256, và U-Net base 32 / batch 2 / AMP còn khoảng trống
+  # trên 6GB khi card này cũng đang xuất hình.
+  height: 512
+  width: 512
   mean: [0.485, 0.456, 0.406]
   std: [0.229, 0.224, 0.225]
 
 prepare:
-  # Resize lúc tiền xử lý để máy học viên chạy được trên ảnh UAV 4K.
+  # Resize về image.height x image.width. Ảnh UAV 4K không đưa thẳng vào 1660 Super.
   resize: true
   train_ratio: 0.7
   val_ratio: 0.15
@@ -50,11 +52,12 @@ prepare:
     train: 24
     val: 8
     test: 8
-    image_size: 256
+    image_size: 512
 
 superpixel:
   method: slic          # slic | meanshift
-  n_segments: 200
+  # 200 vùng ở 256px. Nhân 4 để mỗi superpixel giữ kích thước gần như cũ ở 512px.
+  n_segments: 800
   compactness: 10.0
   sigma: 1.0
   meanshift:
@@ -75,21 +78,24 @@ svm:
   gamma: scale
   max_iter: 5000
   max_images: 40          # số ảnh train dùng để lấy superpixel (tăng khi chạy thí nghiệm đầy đủ)
-  max_samples: 20000      # trần số superpixel đưa vào SVC
+  max_samples: 32000      # 40 ảnh x 800 superpixel; Gabor vẫn chạy trên CPU
   model_path: checkpoints/svm_superpixel.joblib
 
 deep_learning:
   model: unet             # unet | deeplabv3
   in_channels: 3
+  # 64 kênh ở 512px dễ đầy 6GB. 32 kênh là mức an toàn cho 1660 Super.
   base_channels: 32
   pretrained_backbone: false
-  batch_size: 4
-  epochs: 30
+  # Batch 2 tại 512px. Batch 4 dễ tràn VRAM lúc desktop đang chiếm ~1GB.
+  batch_size: 2
+  epochs: 40
   learning_rate: 0.001
   weight_decay: 0.0001
   optimizer: adam         # adam | adamw | sgd
   scheduler: cosine
-  num_workers: 0          # 0 an toàn trên Windows
+  num_workers: 2          # chồng I/O lên GPU; đặt 0 nếu DataLoader báo lỗi trên Windows
+  # TU116 không có Tensor Core nên AMP không tăng tốc mạnh, nhưng giảm VRAM đủ để ở 512px.
   amp: true
   early_stopping_patience: 8
   grad_clip: 1.0
