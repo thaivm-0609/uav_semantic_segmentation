@@ -1,0 +1,1 @@
+method,pixel_accuracy,miou,iou_Building,iou_Road,iou_Vegetation,iou_Sky,iou_Land,iou_Clutter,latency_ms,fps

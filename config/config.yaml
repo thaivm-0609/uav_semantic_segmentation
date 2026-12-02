@@ -1,0 +1,121 @@
+# Cấu hình thí nghiệm ĐT10 - Phân vùng ngữ nghĩa ảnh UAV.
+# Mọi đường dẫn tương đối được tính từ thư mục gốc dự án.
+
+project:
+  name: uav-semantic-segmentation
+  seed: 42
+  device: auto   # auto | cpu | cuda
+
+paths:
+  raw_dir: data/raw
+  processed_dir: data/processed
+  checkpoint_dir: checkpoints
+  report_dir: reports
+  figure_dir: reports/figures
+  log_dir: logs
+
+classes:
+  num_classes: 6
+  ignore_index: 255
+  names:
+    - Building
+    - Road
+    - Vegetation
+    - Sky
+    - Land
+    - Clutter
+  # Màu RGB dùng để vẽ mask và để đọc mask màu do chính dự án sinh ra.
+  # Trùng một phần palette UAVid để đối chiếu nhãn gốc.
+  colors:
+    - [128, 0, 0]         # Building
+    - [128, 64, 128]      # Road
+    - [0, 128, 0]         # Vegetation (Tree trong UAVid)
+    - [128, 255, 255]     # Sky (có trong UAVid++, không có trong UAVid gốc)
+    - [128, 128, 0]       # Land / Low vegetation
+    - [0, 0, 0]           # Clutter
+
+image:
+  height: 256
+  width: 256
+  mean: [0.485, 0.456, 0.406]
+  std: [0.229, 0.224, 0.225]
+
+prepare:
+  # Resize lúc tiền xử lý để máy học viên chạy được trên ảnh UAV 4K.
+  resize: true
+  train_ratio: 0.7
+  val_ratio: 0.15
+  test_ratio: 0.15
+  synthetic:
+    train: 24
+    val: 8
+    test: 8
+    image_size: 256
+
+superpixel:
+  method: slic          # slic | meanshift
+  n_segments: 200
+  compactness: 10.0
+  sigma: 1.0
+  meanshift:
+    spatial_radius: 15
+    color_radius: 20
+
+features:
+  color_space: lab      # lab | hsv
+  gabor:
+    frequencies: [0.1, 0.2, 0.3, 0.4]
+    thetas: [0, 45, 90, 135]
+    kernel_size: 21
+    sigma: 4.0
+
+svm:
+  kernel: rbf
+  C: 1.0
+  gamma: scale
+  max_iter: 5000
+  max_images: 40          # số ảnh train dùng để lấy superpixel (tăng khi chạy thí nghiệm đầy đủ)
+  max_samples: 20000      # trần số superpixel đưa vào SVC
+  model_path: checkpoints/svm_superpixel.joblib
+
+deep_learning:
+  model: unet             # unet | deeplabv3
+  in_channels: 3
+  base_channels: 32
+  pretrained_backbone: false
+  batch_size: 4
+  epochs: 30
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  optimizer: adam         # adam | adamw | sgd
+  scheduler: cosine
+  num_workers: 0          # 0 an toàn trên Windows
+  amp: true
+  early_stopping_patience: 8
+  grad_clip: 1.0
+  loss:
+    ce_weight: 0.5
+    dice_weight: 0.5
+  checkpoint_path: checkpoints/unet_best.pth
+  use_tensorboard: true
+  use_wandb: false
+  wandb_project: uav-semantic-segmentation
+
+augmentation:
+  horizontal_flip_p: 0.5
+  vertical_flip_p: 0.2
+  color_jitter:
+    brightness: 0.2
+    contrast: 0.2
+    saturation: 0.2
+    hue: 0.05
+  random_crop_scale: [0.7, 1.0]
+
+evaluation:
+  split: test             # test | val
+  warmup_iters: 2
+  measure_iters: 10
+
+demo:
+  alpha: 0.5
+  max_video_frames: 300
