@@ -143,20 +143,52 @@ def apply_runtime_paths(config: Dict[str, Any], root: Optional[Path] = None) -> 
 
 
 def get_device(preference: str = "auto"):
-    """Select a torch device from the config preference.
+    """Select GPU when this PyTorch build can see one, otherwise CPU.
+
+    ``auto`` and ``cuda`` both use CUDA when ``torch.cuda.is_available()`` is
+    true. A CPU-only wheel, a missing NVIDIA driver, or ``preference=cpu``
+    keeps training on CPU. The SVM baseline always stays on CPU because it
+    uses scikit-learn.
 
     Args:
-        preference: ``auto``, ``cpu``, or ``cuda``.
+        preference: ``auto``, ``cpu``, or ``cuda``. Unknown values are treated
+            as ``auto``.
 
     Returns:
-        A ``torch.device``. CPU is used when CUDA is requested but unavailable.
+        ``torch.device("cuda")`` when a GPU is usable, otherwise
+        ``torch.device("cpu")``.
     """
     import torch
 
-    normalized = preference.lower().strip()
+    normalized = (preference or "auto").lower().strip()
     logger = logging.getLogger("uavseg")
-    if normalized == "cuda" or (normalized == "auto" and torch.cuda.is_available()):
-        if torch.cuda.is_available():
-            return torch.device("cuda")
-        logger.warning("CUDA was requested but is not available. Using CPU.")
+    if normalized not in {"auto", "cpu", "cuda"}:
+        logger.warning("Unknown project.device '%s'. Using auto.", preference)
+        normalized = "auto"
+
+    if normalized != "cpu" and torch.cuda.is_available():
+        gpu_name = torch.cuda.get_device_name(0)
+        logger.info("Using GPU: %s", gpu_name)
+        return torch.device("cuda")
+
+    if normalized == "cpu":
+        logger.info("Using CPU because project.device=cpu.")
+        return torch.device("cpu")
+
+    build = torch.__version__
+    if getattr(torch.version, "cuda", None) is None or "+cpu" in build:
+        logger.warning(
+            "PyTorch %s is a CPU build, so the NVIDIA GPU cannot be used. "
+            "Training will run on CPU. Install the CUDA 12.6 wheel "
+            "(Pascal cards such as the GTX 1050 need this build, not the default cu128 wheel): "
+            "pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126",
+            build,
+        )
+    else:
+        logger.warning(
+            "PyTorch %s was built with CUDA %s, but no GPU is visible. "
+            "Update the NVIDIA driver, then training can use the GPU. This run uses CPU.",
+            build,
+            torch.version.cuda,
+        )
     return torch.device("cpu")

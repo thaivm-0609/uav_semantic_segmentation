@@ -1,3 +1,4 @@
+# PyPI trên Windows thường đưa bản torch CPU. GPU NVIDIA: xem README, mục cài bản CUDA 12.6.
 torch>=2.2.0
 torchvision>=0.17.0
 opencv-python>=4.8.0

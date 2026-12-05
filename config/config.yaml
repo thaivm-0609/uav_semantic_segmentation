@@ -4,7 +4,7 @@
 project:
   name: uav-semantic-segmentation
   seed: 42
-  device: cuda   # auto | cpu | cuda # GTX 1660 Super 6GB. `cuda` vẫn rơi về CPU nếu máy không có driver NVIDIA.
+  device: auto   # auto: GPU nếu PyTorch nhìn thấy CUDA, không thì CPU. cpu: ép CPU. cuda: giống auto.
 
 paths:
   raw_dir: data/raw

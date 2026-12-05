@@ -37,14 +37,21 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-Hoặc dùng Conda:
+`project.device` mặc định là `auto`. U-Net, DeepLab và đo tốc độ mạng dùng GPU khi `torch.cuda.is_available()` đúng, và tự chạy trên CPU khi không có GPU hoặc PyTorch đang là bản CPU. SVM vẫn chạy trên CPU.
+
+`pip install -r requirements.txt` trên Windows thường cài `torch` bản CPU (`2.x.x+cpu`). Card NVIDIA có trong Task Manager vẫn không được dùng. Với GTX 1050 (Pascal) hãy cài bản CUDA 12.6 sau khi driver NVIDIA từ 560 trở lên đã được cài và máy đã khởi động lại:
 
 ```bash
-conda env create -f environment.yml
-conda activate uav-seg
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126
 ```
 
-Bản `torch` trên pip phụ thuộc máy. Nếu cần đúng bản CPU hoặc CUDA, cài theo hướng dẫn tại [pytorch.org](https://pytorch.org) trước, rồi cài phần còn lại của `requirements.txt`.
+Bản `pip install torch` mặc định (CUDA 12.8) không có mã chạy cho GTX 1050. Kiểm tra:
+
+```bash
+python -c "import torch; print(torch.__version__, torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'cpu')"
+```
+
+Kết quả dùng được GPU có dạng `2.10.0+cu126 True GeForce GTX 1050`. Nếu in `False`, huấn luyện vẫn chạy trên CPU.
 
 Kiểm tra cài đặt:
 
@@ -61,10 +68,10 @@ pytest
 Tải bộ có nhãn tại [uavid.nl](https://uavid.nl/). Giải nén sao cho thư mục gốc dự án thấy layout sau:
 
 ```text
-data/raw/uavid_train/seq1/Images/*.png
-data/raw/uavid_train/seq1/Labels/*.png
-data/raw/uavid_val/seq16/Images/*.png
-data/raw/uavid_val/seq16/Labels/*.png
+data/raw/uavid_v1.5_official_release_image/uavid_train/seq1/Images/*.png
+data/raw/uavid_v1.5_official_release_image/uavid_train/seq1/Labels/*.png
+data/raw/uavid_v1.5_official_release_image/uavid_val/seq16/Images/*.png
+data/raw/uavid_v1.5_official_release_image/uavid_val/seq16/Labels/*.png
 ```
 
 Ảnh test chính thức của UAVid không có nhãn công khai. Script bỏ qua ảnh không có mask. Khi đó hãy đặt `evaluation.split: val` trong `config/config.yaml` để báo cáo số liệu trên tập validation.
@@ -139,7 +146,7 @@ tensorboard --logdir logs/tensorboard
 
 WandB chỉ bật khi `use_wandb: true` và đã `pip install wandb`.
 
-Trên CPU hãy giảm `deep_learning.epochs` (ví dụ 3) và `base_channels` (ví dụ 16) cho lần chạy thử. `num_workers: 0` tránh lỗi DataLoader trên Windows.
+Log `Using GPU: ...` nghĩa là vòng huấn luyện đang nằm trên card NVIDIA. Log cảnh báo về bản CPU nghĩa là vòng đó chạy trên CPU. GTX 1050 có 4 GB bộ nhớ; nếu báo hết VRAM, hạ `deep_learning.batch_size` xuống `2`. `num_workers: 0` tránh lỗi DataLoader trên Windows.
 
 ### Báo cáo
 
@@ -179,7 +186,7 @@ Với ma trận nhầm lẫn (hàng là ground truth, cột là dự đoán):
 | Khóa | Ý nghĩa |
 | --- | --- |
 | `project.seed` | Seed tái lập |
-| `project.device` | `auto`, `cpu`, hoặc `cuda` |
+| `project.device` | `auto` dùng GPU khi CUDA sẵn sàng, không thì CPU. `cpu` ép CPU. `cuda` cũng rơi về CPU nếu GPU không dùng được |
 | `superpixel.n_segments`, `compactness` | Độ mịn của SLIC |
 | `features.color_space` | `lab` hoặc `hsv` |
 | `features.gabor` | Tần số và hướng của ngân hàng lọc |
