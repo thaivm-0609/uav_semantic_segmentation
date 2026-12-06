@@ -39,19 +39,19 @@ pip install -r requirements.txt
 
 `project.device` mặc định là `auto`. U-Net, DeepLab và đo tốc độ mạng dùng GPU khi `torch.cuda.is_available()` đúng, và tự chạy trên CPU khi không có GPU hoặc PyTorch đang là bản CPU. SVM vẫn chạy trên CPU.
 
-`pip install -r requirements.txt` trên Windows thường cài `torch` bản CPU (`2.x.x+cpu`). Card NVIDIA có trong Task Manager vẫn không được dùng. Với GTX 1050 (Pascal) hãy cài bản CUDA 12.6 sau khi driver NVIDIA từ 560 trở lên đã được cài và máy đã khởi động lại:
+`pip install -r requirements.txt` trên Windows thường cài `torch` bản CPU (`2.x.x+cpu`). Card NVIDIA có trong Task Manager vẫn không được dùng, vì bản đó không có CUDA. GTX 1660 Super là Turing (`sm_75`). PyTorch 2.15 chỉ phát hành wheel CUDA 13.2 và 13.4, cần driver NVIDIA từ 580 trở lên (máy này đang dùng driver 621). Sau khi cài `requirements.txt`, cài đè bản GPU:
 
 ```bash
-pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126
+pip install --upgrade --force-reinstall --no-deps torch==2.15.0+cu134 torchvision==0.29.2+cu134 --index-url https://download.pytorch.org/whl/cu134
 ```
 
-Bản `pip install torch` mặc định (CUDA 12.8) không có mã chạy cho GTX 1050. Kiểm tra:
+Kiểm tra:
 
 ```bash
 python -c "import torch; print(torch.__version__, torch.cuda.is_available(), torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'cpu')"
 ```
 
-Kết quả dùng được GPU có dạng `2.10.0+cu126 True GeForce GTX 1050`. Nếu in `False`, huấn luyện vẫn chạy trên CPU.
+Kết quả dùng được GPU có dạng `2.15.0+cu134 True NVIDIA GeForce GTX 1660 Super`. Nếu in `+cpu` hoặc `False`, huấn luyện vẫn chạy trên CPU.
 
 Kiểm tra cài đặt:
 

@@ -77,7 +77,7 @@ svm:
   C: 1.0
   gamma: scale
   max_iter: 5000
-  max_images: 40          # số ảnh train dùng để lấy superpixel (tăng khi chạy thí nghiệm đầy đủ)
+  max_images: 200          # số ảnh train dùng để lấy superpixel (tăng khi chạy thí nghiệm đầy đủ)
   max_samples: 32000      # 40 ảnh x 800 superpixel; Gabor vẫn chạy trên CPU
   model_path: checkpoints/svm_superpixel.joblib
 
@@ -95,8 +95,8 @@ deep_learning:
   optimizer: adam         # adam | adamw | sgd
   scheduler: cosine
   num_workers: 2          # chồng I/O lên GPU; đặt 0 nếu DataLoader báo lỗi trên Windows
-  # TU116 không có Tensor Core nên AMP không tăng tốc mạnh, nhưng giảm VRAM đủ để ở 512px.
-  amp: true
+  # 1660 Super (sm_75) không có Tensor Core. Autocast fp16 làm logit U-Net thành Inf và loss thành NaN.
+  amp: false
   early_stopping_patience: 8
   grad_clip: 1.0
   loss:

@@ -151,7 +151,17 @@ class Trainer:
                 autocast_cm = torch.cuda.amp.autocast(enabled=self.use_amp)
             with autocast_cm:
                 logits = self.model(images)
-                loss = self.criterion(logits, masks)
+            # Dice/CE in fp32. fp16 logits from autocast are already non-finite on TU116,
+            # so amp must stay off for this GPU; the cast still protects the loss math.
+            loss = self.criterion(logits.float(), masks)
+            if not torch.isfinite(loss):
+                logger.warning(
+                    "Non-finite loss (value=%s). Skipping this batch. "
+                    "On a GTX 1660 Super set deep_learning.amp: false.",
+                    loss.detach(),
+                )
+                self.optimizer.zero_grad(set_to_none=True)
+                continue
             self.scaler.scale(loss).backward()
             if self.grad_clip > 0:
                 self.scaler.unscale_(self.optimizer)
