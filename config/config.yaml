@@ -125,3 +125,7 @@ evaluation:
 demo:
   alpha: 0.5
   max_video_frames: 300
+  open_comparison: true   # sau demo ảnh, mở demo_comparison.png bằng ứng dụng mặc định (Windows/macOS/Linux)
+  # Khi chạy demo không truyền --image_path: lấy ảnh thứ sample_index trong split.
+  split: test
+  sample_index: 0

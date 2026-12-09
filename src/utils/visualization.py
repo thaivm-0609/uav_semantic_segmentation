@@ -211,6 +211,85 @@ def save_comparison_figure(
     logger.info("Saved comparison figure to %s", destination)
 
 
+def _blend_overlay(
+    image_rgb: np.ndarray,
+    prediction: np.ndarray,
+    colors: Sequence[Sequence[int]],
+    alpha: float,
+) -> np.ndarray:
+    """Return an RGB overlay of ``prediction`` on ``image_rgb``."""
+    color_pred = class_index_to_rgb(prediction, colors)
+    blended = image_rgb.astype(np.float32) * (1.0 - alpha) + color_pred.astype(np.float32) * alpha
+    return blended.astype(np.uint8)
+
+
+def save_methods_comparison_figure(
+    image_rgb: np.ndarray,
+    svm_prediction: Optional[np.ndarray],
+    deep_prediction: Optional[np.ndarray],
+    colors: Sequence[Sequence[int]],
+    class_names: Sequence[str],
+    output_path: str,
+    title: str = "Demo phân vùng ngữ nghĩa UAV",
+    alpha: float = 0.5,
+) -> None:
+    """Save one row with the original image and SVM / deep-learning overlays.
+
+    Missing predictions are shown as a blank panel labeled ``n/a``.
+
+    Args:
+        image_rgb: uint8 RGB image.
+        svm_prediction: SVM class-index mask, or ``None``.
+        deep_prediction: Network class-index mask, or ``None``.
+        colors: RGB palette.
+        class_names: Legend labels aligned with ``colors``.
+        output_path: Destination PNG path.
+        title: Figure title.
+        alpha: Overlay opacity for SVM and deep-learning panels.
+    """
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Patch
+
+    placeholder = np.zeros_like(image_rgb)
+    panels = [
+        (image_rgb, "Ảnh gốc"),
+        (
+            _blend_overlay(image_rgb, svm_prediction, colors, alpha)
+            if svm_prediction is not None
+            else placeholder,
+            "Superpixel + SVM" if svm_prediction is not None else "SVM (chưa có checkpoint)",
+        ),
+        (
+            _blend_overlay(image_rgb, deep_prediction, colors, alpha)
+            if deep_prediction is not None
+            else placeholder,
+            "Deep learning (U-Net)" if deep_prediction is not None else "Deep (chưa có checkpoint)",
+        ),
+    ]
+
+    figure, axes = plt.subplots(1, 3, figsize=(14, 4.5))
+    for axis, (panel, panel_title) in zip(axes, panels):
+        axis.imshow(panel)
+        axis.set_title(panel_title)
+        axis.axis("off")
+
+    handles = [
+        Patch(facecolor=np.asarray(color, dtype=np.float32) / 255.0, edgecolor="black", label=name)
+        for name, color in zip(class_names, colors)
+    ]
+    figure.legend(handles=handles, loc="lower center", ncol=min(6, len(handles)), frameon=False)
+    figure.suptitle(title)
+    figure.tight_layout(rect=(0, 0.08, 1, 0.93))
+    destination = Path(output_path)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    figure.savefig(destination, dpi=150)
+    plt.close(figure)
+    logger.info("Saved methods comparison figure to %s", destination)
+
+
 def save_iou_chart(
     class_names: Sequence[str],
     series: Dict[str, Sequence[float]],

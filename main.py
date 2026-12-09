@@ -5,6 +5,7 @@ Examples:
     python main.py --mode train_traditional
     python main.py --mode train_deep
     python main.py --mode evaluate
+    python main.py --mode demo
     python main.py --mode demo --image_path path\\to\\image.png
 """
 
@@ -37,7 +38,11 @@ def build_parser() -> argparse.ArgumentParser:
         default="config/config.yaml",
         help="Path to the YAML experiment file.",
     )
-    parser.add_argument("--image_path", default=None, help="Image or video used by --mode demo.")
+    parser.add_argument(
+        "--image_path",
+        default=None,
+        help="Image or video for --mode demo. If omitted, uses demo.split/sample_index in config.",
+    )
     parser.add_argument(
         "--synthetic",
         action="store_true",

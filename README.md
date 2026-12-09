@@ -121,8 +121,11 @@ python main.py --mode prepare_data
 python main.py --mode train_traditional
 python main.py --mode train_deep
 python main.py --mode evaluate
+python main.py --mode demo
 python main.py --mode demo --image_path data\processed\test\images\synthetic_0000.png
 ```
+
+`demo` không cần `--image_path` sẽ lấy ảnh `demo.sample_index` trong split `demo.split` (mặc định: ảnh đầu tiên của `test`). Đổi ảnh demo trong `config/config.yaml` (`demo.sample_index: 2`, v.v.).
 
 `prepare_data` không có `--synthetic` sẽ đọc UAVid hoặc `data/raw/images`. Nếu cả hai đều trống, script tự sinh dữ liệu tổng hợp và ghi cảnh báo.
 
@@ -159,7 +162,7 @@ Log `Using GPU: ...` nghĩa là vòng huấn luyện đang nằm trên card NVID
 
 Latency của SVM gồm SLIC, Gabor và phân lớp. Latency của mạng gồm resize, chuẩn hóa và forward. Cả hai đo trên cùng một ảnh.
 
-Demo ảnh ghi `reports/figures/demo_svm.png` và/hoặc `demo_deep.png`. Demo video (`.mp4`, `.avi`, `.mov`, `.mkv`) dùng mạng nếu có checkpoint, và ghi file overlay cạnh đó. Video dài bị cắt ở `demo.max_video_frames`.
+Demo ảnh ghi `reports/figures/demo_comparison.png` (một hàng: ảnh gốc | overlay SVM | overlay deep learning), cùng `demo_svm.png` và/hoặc `demo_deep.png` nếu có checkpoint tương ứng. Mặc định file so sánh được mở bằng ứng dụng xem ảnh của hệ điều hành (`demo.open_comparison: true`; đặt `false` để tắt). Demo video (`.mp4`, `.avi`, `.mov`, `.mkv`) dùng mạng nếu có checkpoint, và ghi file overlay cạnh đó. Video dài bị cắt ở `demo.max_video_frames`.
 
 Notebook `notebooks/eda_and_demo.ipynb` vẽ palette và một mẫu. Mở Jupyter từ thư mục dự án rồi chọn kernel của virtualenv.
 
